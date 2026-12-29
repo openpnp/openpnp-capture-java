@@ -87,22 +87,30 @@ public class CaptureStream {
         return value.get(0);
     }
 
-    public BufferedImage capture() throws Exception {
-        byte[] bytes;
+    int captureFrame(Memory buffer) {
+        return OpenpnpCaptureLibrary.INSTANCE.Cap_captureFrame(context, streamId, buffer,
+                (int) buffer.size());
+    }
 
+    /**
+     * Captures the latest frame without constructing a {@link BufferedImage}.
+     *
+     * @return a new array of width * height * 3 bytes in RGB order
+     * @throws CaptureException if the native capture fails
+     */
+    public byte[] captureBytes() throws CaptureException {
         synchronized (memory) {
-            int result = OpenpnpCaptureLibrary.INSTANCE.Cap_captureFrame(context, streamId, memory,
-                    (int) memory.size());
+            int result = captureFrame(memory);
             if (result != OpenpnpCaptureLibrary.CAPRESULT_OK) {
                 throw new CaptureException(result);
             }
-            bytes = memory.getByteArray(0, (int) memory.size());
+            return memory.getByteArray(0, (int) memory.size());
         }
+    }
 
-        // Note: I assumed that setting an RGB buffer on a BGR image would result in R and B
-        // swapped, but that doesn't seem to happen. I tested with manually converting
-        // to ARGB and that worked too, so now my working assumption is that setDataElements
-        // always expects RGB and converts to the BufferedImage's color model.
+    public BufferedImage capture() throws Exception {
+        byte[] bytes = captureBytes();
+        // The raster accepts RGB elements even though the image stores them in BGR order.
         BufferedImage image = new BufferedImage(format.formatInfo.width, format.formatInfo.height,
                 BufferedImage.TYPE_3BYTE_BGR);
         image.getRaster()
