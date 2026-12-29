@@ -28,6 +28,10 @@ public static void main(String[] args) {
 }
 ```
 
+To read the latest frame without creating a `BufferedImage`, use
+`byte[] rgb = stream.captureBytes();` in place of `stream.capture()`.
+Each call returns a new array of `width * height * 3` bytes in RGB order.
+
 # Build
 See https://github.com/openpnp/openpnp-capture/releases to pick a release of the native
 library to build against and specify it's tag name in the next command.
